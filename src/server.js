@@ -29,6 +29,7 @@ app.get('/api/health', async (req, res) => {
             time: result.rows[0].database_time
         });
     } catch (error) {
+        console.error('DATABASE ERROR:', error.message);
         res.status(500).json({
             status: 'error',
             message: 'Database connection failed'
