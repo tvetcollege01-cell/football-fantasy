@@ -1,0 +1,196 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Football Fantasy | Admin Login</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    font-family: Arial, sans-serif;
+    background: #071426;
+    color: white;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 400px;
+    padding: 35px 25px;
+    background: #10233b;
+    border: 1px solid #263e59;
+    border-radius: 18px;
+}
+
+.logo {
+    text-align: center;
+    font-size: 42px;
+    margin-bottom: 12px;
+}
+
+h1 {
+    text-align: center;
+    font-size: 25px;
+    margin-bottom: 8px;
+}
+
+.subtitle {
+    text-align: center;
+    color: #9aafc5;
+    margin-bottom: 30px;
+    font-size: 14px;
+}
+
+label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+
+input {
+    width: 100%;
+    padding: 14px;
+    margin-bottom: 20px;
+    border: 1px solid #38516c;
+    border-radius: 9px;
+    background: #071426;
+    color: white;
+    font-size: 16px;
+}
+
+button {
+    width: 100%;
+    padding: 15px;
+    background: #19c37d;
+    color: #071426;
+    border: none;
+    border-radius: 9px;
+    font-weight: bold;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.6;
+}
+
+#message {
+    margin-top: 18px;
+    text-align: center;
+    font-size: 14px;
+}
+
+.footer {
+    text-align: center;
+    margin-top: 25px;
+    color: #8298ae;
+    font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="login-card">
+    <div class="logo">⚽</div>
+
+    <h1>Administrator Login</h1>
+
+    <p class="subtitle">
+        Football Fantasy Management System
+    </p>
+
+    <form id="loginForm">
+        <label for="username">Admin Username</label>
+        <input
+            type="text"
+            id="username"
+            placeholder="Enter admin username"
+            autocomplete="username"
+            required
+        >
+
+        <label for="password">Password</label>
+        <input
+            type="password"
+            id="password"
+            placeholder="Enter your password"
+            autocomplete="current-password"
+            required
+        >
+
+        <button type="submit" id="loginButton">
+            Login to Dashboard
+        </button>
+    </form>
+
+    <div id="message"></div>
+
+    <div class="footer">
+        Secure Administrator Access
+    </div>
+</div>
+
+<script>
+const form = document.getElementById('loginForm');
+const message = document.getElementById('message');
+const button = document.getElementById('loginButton');
+
+form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+
+    button.disabled = true;
+    button.textContent = 'Logging in...';
+    message.textContent = '';
+
+    try {
+        const response = await fetch('/api/admin/login', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                username: document.getElementById('username').value,
+                password: document.getElementById('password').value
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || 'Login failed');
+        }
+
+        sessionStorage.setItem('adminToken', data.token);
+
+        message.style.color = '#19c37d';
+        message.textContent = 'Login successful!';
+
+        form.reset();
+window.location.href = '/admin-dashboard.html';
+
+    } catch (error) {
+        message.style.color = '#ff7777';
+        message.textContent = error.message;
+    } finally {
+        button.disabled = false;
+        button.textContent = 'Login to Dashboard';
+    }
+});
+</script>
+
+</body>
+</html>
+nano public/admin.html
+

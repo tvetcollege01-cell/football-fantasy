@@ -1,0 +1,142 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Football Fantasy - Admin Dashboard</title>
+<style>
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #0b1220;
+    color: white;
+}
+header {
+    background: #142238;
+    padding: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+header h2 { margin: 0; color: #35d07f; }
+button {
+    background: #35d07f;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-weight: bold;
+}
+main { padding: 20px; max-width: 1100px; margin: auto; }
+h1 { margin-bottom: 8px; }
+.subtitle { color: #9aabc0; }
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 15px;
+    margin-top: 25px;
+}
+.card {
+    background: #17263c;
+    border: 1px solid #263951;
+    padding: 22px;
+    border-radius: 12px;
+}
+.card p { color: #9aabc0; margin: 0 0 12px; }
+.number { font-size: 30px; font-weight: bold; color: #35d07f; }
+.status { margin-top: 25px; color: #9aabc0; }
+#error { color: #ff7070; }
+</style>
+</head>
+<body>
+
+<header>
+    <h2>⚽ Fantasy Admin</h2>
+    <button onclick="logout()">Logout</button>
+</header>
+
+<main>
+    <h1>Administrator Dashboard</h1>
+    <p class="subtitle">Football Fantasy Management Center</p>
+
+    <div class="grid">
+        <div class="card">
+            <p>Total Users</p>
+            <div class="number" id="users">--</div>
+        </div>
+        <div class="card">
+            <p>Total Players</p>
+            <div class="number" id="players">--</div>
+        </div>
+        <div class="card">
+            <p>Total Contests</p>
+            <div class="number" id="contests">--</div>
+        </div>
+        <div class="card">
+            <p>Pending Payment Requests</p>
+            <div class="number" id="pending">--</div>
+        </div>
+    </div>
+
+    <p class="status" id="status">Loading dashboard...</p>
+    <p id="error"></p>
+</main>
+
+<script>
+const token = sessionStorage.getItem('adminToken');
+
+if (!token) {
+    window.location.href = '/admin.html';
+}
+
+async function loadDashboard() {
+    try {
+        const response = await fetch('/api/admin/dashboard', {
+            headers: {
+                'Authorization': 'Bearer ' + token
+            }
+        });
+
+        const data = await response.json();
+
+        if (response.status === 401) {
+            logout();
+            return;
+        }
+
+        if (!response.ok || data.status !== 'success') {
+            throw new Error(data.message || 'Dashboard loading failed');
+        }
+
+        document.getElementById('users').textContent =
+            data.statistics.total_users;
+        document.getElementById('players').textContent =
+            data.statistics.total_players;
+        document.getElementById('contests').textContent =
+            data.statistics.total_contests;
+        document.getElementById('pending').textContent =
+            data.statistics.pending_requests;
+
+        document.getElementById('status').textContent =
+            'Welcome, ' + data.admin + '. Dashboard connected.';
+
+    } catch (error) {
+        document.getElementById('error').textContent = error.message;
+        document.getElementById('status').textContent =
+            'Could not load dashboard.';
+    }
+}
+
+function logout() {
+    sessionStorage.removeItem('adminToken');
+    window.location.href = '/admin.html';
+}
+
+loadDashboard();
+</script>
+
+</body>
+</html>
+

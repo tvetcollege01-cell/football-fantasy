@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Football Fantasy</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1420;color:#fff;font-family:Arial,sans-serif}
+header{padding:22px 18px;background:#14263a}
+.brand{font-size:23px;font-weight:bold;color:#42d99a}
+header p{color:#b5c5d5;font-size:13px}
+main{padding:18px;max-width:650px;margin:auto}
+.wallet{background:linear-gradient(120deg,#174d42,#126d55);padding:22px;border-radius:18px}
+.small{font-size:12px;color:#d0e8df}
+.balance{font-size:32px;font-weight:bold;margin:10px 0}
+.tag{display:inline-block;background:#123c32;padding:6px 10px;border-radius:20px;font-size:11px}
+.section-title{margin:25px 0 12px;font-size:18px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:#172638;border:1px solid #26394d;border-radius:15px;padding:18px;min-height:115px}
+.card .emoji{font-size:25px}
+.card h3{margin:10px 0 5px;font-size:16px}
+.card p{font-size:12px;color:#a9bacb;margin:0}
+.notice{background:#172638;padding:15px;border-radius:12px;color:#b9c9d8;font-size:13px;line-height:1.5}
+nav{position:fixed;bottom:0;left:0;right:0;background:#142235;display:flex;justify-content:space-around;padding:13px 5px; border-top:1px solid #29394c}
+nav button{background:none;border:0;color:#aab9c9;font-size:12px}
+nav button.active{color:#42d99a}
+nav span{display:block;font-size:19px;margin-bottom:4px}
+main{padding-bottom:95px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">⚽ FOOTBALL FANTASY</div>
+  <p>Build your team. Compete. Climb the leaderboard.</p>
+</header>
+
+<main>
+  <section id="home">
+    <div class="wallet">
+      <div class="small">MY DEMO WALLET</div>
+      <div class="balance">ETB 0.00</div>
+      <span class="tag">DEMO MODE</span>
+      <p class="small">No real money deposited.</p>
+    </div>
+
+    <h2 class="section-title">Your Fantasy Game</h2>
+    <div class="grid">
+      <div class="card" onclick="showPage('team')">
+        <div class="emoji">👕</div>
+        <h3>My Team</h3>
+        <p>Select your football players</p>
+      </div>
+      <div class="card" onclick="showPage('contests')">
+        <div class="emoji">🏆</div>
+        <h3>Contests</h3>
+        <p>Explore competitions</p>
+      </div>
+      <div class="card" onclick="showPage('leaderboard')">
+        <div class="emoji">📊</div>
+        <h3>Leaderboard</h3>
+        <p>Check player rankings</p>
+      </div>
+      <div class="card" onclick="showPage('profile')">
+        <div class="emoji">👤</div>
+        <h3>My Profile</h3>
+        <p>Your account details</p>
+      </div>
+    </div>
+    <h2 class="section-title">Getting Started</h2>
+    <div class="notice">Welcome to Football Fantasy! Your game is currently in development. Player data, contests and Telegram login will be connected in the next stages.</div>
+  </section>
+
+  <section id="team" hidden>
+    <h2>👕 My Team</h2>
+    <div class="notice">Your fantasy squad will appear here. Player selection is coming next.</div>
+  </section>
+
+  <section id="contests" hidden>
+    <h2>🏆 Contests</h2>
+    <div class="notice">Fantasy competitions will appear here when configured.</div>
+  </section>
+
+  <section id="leaderboard" hidden>
+    <h2>📊 Leaderboard</h2>
+    <div class="notice">Rankings will appear here after fantasy scoring is connected.</div>
+  </section>
+
+  <section id="profile" hidden>
+    <h2>👤 My Profile</h2>
+    <div class="notice" id="telegram-status">Connect your Telegram account to start playing.</div><button id="telegram-login" onclick="loginWithTelegram()" style="margin-top:15px;padding:13px 20px;background:#229ED9;color:white;border:0;border-radius:10px;font-weight:bold;">Connect Telegram</button><div id="telegram-user" style="margin-top:15px;"></div>
+  </section>
+</main>
+
+<nav>
+  <button class="active" onclick="showPage('home',this)"><span>⌂</span>Home</button>
+  <button onclick="showPage('team',this)"><span>👕</span>Team</button>
+  <button onclick="showPage('contests',this)"><span>🏆</span>Contests</button>
+  <button onclick="showPage('leaderboard',this)"><span>📊</span>Ranks</button>
+  <button onclick="showPage('profile',this)"><span>👤</span>Profile</button>
+</nav>
+
+<script>
+function showPage(page,button){
+  document.querySelectorAll('main section').forEach(s=>s.hidden=true);
+  document.getElementById(page).hidden=false;
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  if(button) button.classList.add('active');
+  else {
+    const buttons=[...document.querySelectorAll('nav button')];
+    const index=['home','team','contests','leaderboard','profile'].indexOf(page);
+    buttons[index].classList.add('active');
+  }
+}
+</script>
+<script>
+async function loginWithTelegram() {
+    if (!window.Telegram || !window.Telegram.WebApp) {
+        document.getElementById('telegram-status').textContent =
+            'Please open Football Fantasy inside Telegram.';
+        return;
+    }
+
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    const status = document.getElementById('telegram-status');
+    status.textContent = 'Connecting to Telegram...';
+
+    try {
+        const response = await fetch('/api/telegram/auth', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ initData: tg.initData })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || 'Login failed');
+        }
+
+        localStorage.setItem('footballFantasyToken', data.token);
+        status.textContent = 'Telegram account connected successfully!';
+
+        document.getElementById('telegram-user').textContent =
+            'Welcome, ' + (data.user.full_name || data.user.username || 'Player');
+
+        document.getElementById('telegram-login').textContent = 'Connected';
+
+    } catch (error) {
+        status.textContent = error.message;
+    }
+}
+</script>
+</body>
+</html>
