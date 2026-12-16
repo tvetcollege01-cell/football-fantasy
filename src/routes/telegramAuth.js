@@ -1,4 +1,3 @@
-
 const express = require('express');
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
@@ -9,8 +8,12 @@ const router = express.Router();
 function verifyTelegramInitData(initData) {
     const botToken = process.env.TELEGRAM_BOT_TOKEN;
 
-    if (!botToken || !initData) {
-        return null;
+    if (!botToken) {
+        return { userData: null, reason: 'BOT_TOKEN_MISSING' };
+    }
+
+    if (!initData) {
+        return { userData: null, reason: 'INIT_DATA_MISSING' };
     }
 
     try {
@@ -18,21 +21,28 @@ function verifyTelegramInitData(initData) {
         const receivedHash = params.get('hash');
 
         if (!receivedHash || !/^[a-f0-9]{64}$/i.test(receivedHash)) {
-            return null;
+            return { userData: null, reason: 'HASH_MISSING_OR_INVALID' };
         }
 
         params.delete('hash');
 
         const authDate = Number(params.get('auth_date'));
+        const now = Math.floor(Date.now() / 1000);
 
-        if (!Number.isFinite(authDate) ||
-            Math.floor(Date.now() / 1000) - authDate > 86400 ||
-            authDate > Math.floor(Date.now() / 1000) + 60) {
-            return null;
+        if (!Number.isFinite(authDate) || authDate <= 0) {
+            return { userData: null, reason: 'AUTH_DATE_INVALID' };
+        }
+
+        if (now - authDate > 86400) {
+            return { userData: null, reason: 'AUTH_DATA_EXPIRED' };
+        }
+
+        if (authDate > now + 60) {
+            return { userData: null, reason: 'AUTH_DATE_IN_FUTURE' };
         }
 
         const dataCheckString = [...params.entries()]
-            .sort(([a], [b]) => a.localeCompare(b))
+            .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
             .map(([key, value]) => `${key}=${value}`)
             .join('\n');
 
@@ -50,27 +60,34 @@ function verifyTelegramInitData(initData) {
 
         if (calculatedHash.length !== suppliedHash.length ||
             !crypto.timingSafeEqual(calculatedHash, suppliedHash)) {
-            return null;
+            return { userData: null, reason: 'SIGNATURE_MISMATCH' };
         }
 
         const userData = JSON.parse(params.get('user') || 'null');
 
         if (!userData || !Number.isSafeInteger(userData.id) ||
             userData.id <= 0) {
-            return null;
+            return { userData: null, reason: 'TELEGRAM_USER_INVALID' };
         }
 
-        return userData;
+        return { userData, reason: null };
+
     } catch (error) {
-        return null;
+        return { userData: null, reason: 'VERIFICATION_EXCEPTION' };
     }
 }
 
 router.post('/auth', async (req, res) => {
     try {
-        const telegramUser = verifyTelegramInitData(req.body.initData);
+        const verification = verifyTelegramInitData(req.body?.initData);
+        const telegramUser = verification.userData;
 
         if (!telegramUser) {
+            console.warn(
+                'Telegram authentication rejected:',
+                verification.reason
+            );
+
             return res.status(401).json({
                 status: 'error',
                 message: 'Invalid or expired Telegram authentication'
@@ -115,9 +132,11 @@ router.post('/auth', async (req, res) => {
             );
 
             await client.query('COMMIT');
+
         } catch (error) {
             await client.query('ROLLBACK');
             throw error;
+
         } finally {
             client.release();
         }
@@ -154,4 +173,3 @@ router.post('/auth', async (req, res) => {
 });
 
 module.exports = router;
-
