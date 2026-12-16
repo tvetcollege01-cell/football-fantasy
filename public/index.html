@@ -129,7 +129,8 @@ async function loginWithTelegram() {
     const status = document.getElementById('telegram-status');
     status.textContent = 'Connecting to Telegram...';
 
-    try {
+   status.textContent = 'Telegram data length: ' + (tg.initData || '').length;
+ try {
         const response = await fetch('/api/telegram/auth', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
