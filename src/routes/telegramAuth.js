@@ -163,7 +163,7 @@ router.post('/auth', async (req, res) => {
         });
 
     } catch (error) {
-        console.error('Telegram authentication error:', error.message);
+        console.error('Telegram authentication error details:', {type: error?.constructor?.name || typeof error, name: error?.name || null, message: error?.message || (typeof error === 'string' ? error : null), code: error?.code || null, keys: error && typeof error === 'object' ? Object.keys(error) : []});
 
         return res.status(500).json({
             status: 'error',
